@@ -30,12 +30,13 @@ Proyecto Supabase `normativa-postgrados` (ref `kqtffqyqtzkderxxahls`, sa-east-1)
 - **Sin verificar:** ingreso por correo, carga real de un archivo, guardar cambios como editor, importación completa desde la interfaz.
 
 ## Pendientes, en orden
-1. **Privacidad, antes de cargar documentos:** `pa_documentos.subido_correo` y `pa_revisiones.actualizado_correo` son legibles por cualquiera a través de la API, aunque la interfaz no los muestre a visitantes. Todavía no hay correos guardados. Solución: limitar por columnas el `select` de `anon` (lo mismo para `subido_por`) y cambiar los `select("*")` de `load()` por columnas explícitas, o no guardar el correo.
-2. Probar el ingreso. Revisar en Supabase Auth que la plantilla incluya `{{ .Token }}` y que la URL del sitio esté entre las de redirección. Son ajustes compartidos con el panel.
-3. Probar como editor: cargar, reemplazar, recuperar y eliminar un PDF.
-4. Importar las matrices de los 15 programas restantes (las aporta el usuario).
-5. Ver si el panel FAHU (repo `panel-fahu`) ofrece la plataforma `asignaturas` al dar permisos.
-6. Diseño, opcional: línea de tiempo entre semestres, transición entre programas, página 404.
+
+Hecho el 20-12-2026: la autoría de los documentos y de las revisiones la registra el servidor (`pa_autoria_servidor`); la página ya no pide ni muestra correos a visitantes (`pa_autores()` solo para editores); los visitantes anónimos no pueden leer `subido_correo` ni `actualizado_correo` (`pa_ocultar_autoria`). Verificado como visitante anónimo. **Sin verificar:** el modo editor (ver quién subió) porque requiere ingreso por correo.
+1. Probar el ingreso. Revisar en Supabase Auth que la plantilla incluya `{{ .Token }}` y que la URL del sitio esté entre las de redirección. Son ajustes compartidos con el panel.
+2. Probar como editor: cargar, reemplazar, recuperar y eliminar un PDF.
+3. Importar las matrices de los 15 programas restantes (las aporta el usuario).
+4. Ver si el panel FAHU (repo `panel-fahu`) ofrece la plataforma `asignaturas` al dar permisos.
+5. Diseño, opcional: línea de tiempo entre semestres, transición entre programas, página 404.
 
 ## Reglas
 - Autorización explícita del usuario antes de cambiar la base, los ajustes de Auth o publicar.
