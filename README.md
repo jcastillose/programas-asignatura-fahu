@@ -27,7 +27,11 @@ select id, 'asignaturas', 'edicion' from public.perfiles where lower(correo) = l
 on conflict (perfil, plataforma) do update set nivel = excluded.nivel;
 ```
 
-Si aún no tiene cuenta, se puede dejar invitada con `invit_accesos (correo, plataforma, nivel)`.
+Si aún no tiene cuenta, primero hay que invitarla desde el panel FAHU: esta plataforma no crea cuentas.
+
+## Continuar el desarrollo
+
+Ver `RETOMAR.md` (instalación en otro ordenador) y `CLAUDE.md` (contexto técnico y pendientes).
 
 ## Importar la matriz de un programa
 
