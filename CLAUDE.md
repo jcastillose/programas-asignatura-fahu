@@ -1,5 +1,7 @@
 # Programas de asignatura · Postgrado FAHU USACH
 
+> **Trasladado (20-12-2026).** La plataforma vive ahora en el repositorio `vipfahu/inicio`, carpeta `programas-asignatura/`, y se publica en https://vipfahu.netlify.app/asignaturas. El desarrollo continúa allí; su documentación está en el `README.md` de ese repositorio. Este repositorio solo conserva el historial y un `index.html` que redirige. Lo que sigue describe el estado anterior al traslado.
+
 Contexto para retomar el desarrollo. Guía para la persona: `RETOMAR.md`. Uso y permisos: `README.md`. Este repositorio es **público**: no escribir aquí correos, claves ni datos personales.
 
 ## Qué es

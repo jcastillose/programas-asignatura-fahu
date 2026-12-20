@@ -1,5 +1,7 @@
 # Programas de asignatura · Postgrado FAHU USACH
 
+> **Trasladado (20-12-2026).** La plataforma vive ahora en el repositorio `vipfahu/inicio`, carpeta `programas-asignatura/`, y se publica en https://vipfahu.netlify.app/asignaturas. El desarrollo continúa allí; su documentación está en el `README.md` de ese repositorio. Este repositorio solo conserva el historial y un `index.html` que redirige. Lo que sigue describe el estado anterior al traslado.
+
 Plataforma para ver y registrar los programas de asignatura de los planes de estudio de los 16 programas de postgrado de la Facultad de Humanidades de la Universidad de Santiago de Chile.
 
 - **Vista pública:** plan de estudios por programa (semestre a semestre), documento asociado a cada ramo y estado de vigencia por año (vigente, por confirmar, falta).
