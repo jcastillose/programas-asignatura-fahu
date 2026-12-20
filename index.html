@@ -296,7 +296,7 @@ const PLATAFORMA = "asignaturas";
 const BUCKET = "asignaturas";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const S = { programas:[], asig:[], docs:[], revs:[], user:null, editor:false, year:null, filter:"all", route:null, open:null };
+const S = { programas:[], asig:[], docs:[], revs:[], autores:new Map(), user:null, editor:false, year:null, filter:"all", route:null, open:null };
 const ESTADOS = {
   vigente:{ cls:"ok", label:"Vigente", long:"Programa vigente" },
   por_confirmar:{ cls:"wait", label:"Por confirmar", long:"Confirmar vigencia" },
@@ -325,12 +325,21 @@ function slug(s){ return norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")
 async function load(){
   const [p,a,d,r] = await Promise.all([
     sb.from("cf_programas").select("id,nombre,unidad,activo").eq("activo",true).order("nombre"),
-    sb.from("pa_asignaturas").select("*").order("orden").order("id"),
-    sb.from("pa_documentos").select("*").order("subido_en",{ascending:false}),
-    sb.from("pa_revisiones").select("*")
+    sb.from("pa_asignaturas").select("id,programa,semestre,orden,nombre,codigo,caracter").order("orden").order("id"),
+    sb.from("pa_documentos").select("id,asignatura,version_anio,ruta,archivo,tamano,actual,nota,subido_en").order("subido_en",{ascending:false}),
+    sb.from("pa_revisiones").select("asignatura,anio,estado,nota")
   ]);
   const e = p.error||a.error||d.error||r.error; if(e) throw e;
   S.programas = p.data; S.asig = a.data; S.docs = d.data; S.revs = r.data;
+  await loadAutores();
+}
+// Los correos no son legibles en las tablas: solo quien edita los obtiene, por función.
+async function loadAutores(){
+  S.autores = new Map();
+  if(!S.editor) return;
+  const { data, error } = await sb.rpc("pa_autores");
+  if(error){ console.error(error); return; }
+  S.autores = new Map(data.map(x => [x.documento, x.correo]));
 }
 const asigDe = pid => S.asig.filter(x => x.programa === pid);
 const docActual = aid => S.docs.find(x => x.asignatura === aid && x.actual);
@@ -539,7 +548,7 @@ function renderDrawer(){
       </section>
       ${all.length ? `<section class="sec"><h4>Historial de versiones</h4><ul class="hist">${all.map(x=>`
         <li><span class="v">${x.version_anio}</span>
-          <span class="f"><a href="${esc(publicUrl(x.ruta))}" target="_blank" rel="noopener">${esc(x.archivo)}</a><small>${fmtDate(x.subido_en)}${x.subido_correo&&S.editor?" · "+esc(x.subido_correo):""}${x.nota?" · "+esc(x.nota):""}</small></span>
+          <span class="f"><a href="${esc(publicUrl(x.ruta))}" target="_blank" rel="noopener">${esc(x.archivo)}</a><small>${fmtDate(x.subido_en)}${S.editor&&S.autores.get(x.id)?" · "+esc(S.autores.get(x.id)):""}${x.nota?" · "+esc(x.nota):""}</small></span>
           ${x.actual?`<span class="tag">Actual</span>`:(S.editor?`<button class="btn small ghost" data-restore="${x.id}">Usar esta</button>`:"")}
           ${S.editor?`<button class="btn small ghost danger" data-del="${x.id}" aria-label="Eliminar versión ${x.version_anio}">Eliminar</button>`:""}
         </li>`).join("")}</ul></section>`:""}
@@ -589,7 +598,7 @@ function bindUpload(a){
       const ins = await sb.from("pa_documentos").insert({ asignatura:a.id, version_anio:vy, ruta:path, archivo:file.name, tamano:file.size, actual:true, nota:$("#upNote").value.trim()||null });
       if(ins.error){ await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
       if($("#upMark").checked){
-        const r = await sb.from("pa_revisiones").upsert({ asignatura:a.id, anio:S.year, estado:"vigente", nota:`Programa ${vy} cargado.`, actualizado_correo:S.user?.email });
+        const r = await sb.from("pa_revisiones").upsert({ asignatura:a.id, anio:S.year, estado:"vigente", nota:`Programa ${vy} cargado.` });
         if(r.error) throw r.error;
       }
       await refresh(); toast("Programa cargado.");
@@ -598,7 +607,7 @@ function bindUpload(a){
 }
 async function setEstado(aid, y, st){
   const prev = revDe(aid,y);
-  const r = await sb.from("pa_revisiones").upsert({ asignatura:aid, anio:y, estado:st, nota: prev?.estado===st ? prev.nota : null, actualizado_correo:S.user?.email });
+  const r = await sb.from("pa_revisiones").upsert({ asignatura:aid, anio:y, estado:st, nota: prev?.estado===st ? prev.nota : null });
   if(r.error){ toast("No se pudo guardar: "+r.error.message, true); return; }
   await refresh(); toast(`${y}: ${ESTADOS[st].long.toLowerCase()}.`);
 }
@@ -704,7 +713,7 @@ function importDlg(pid){
         if(id){ const u = await sb.from("pa_asignaturas").update({ semestre:r.semestre, orden:r.orden }).eq("id",id); if(u.error) throw u.error; }
         else { const ins = await sb.from("pa_asignaturas").insert({ programa:pid, nombre:r.nombre, semestre:r.semestre, orden:r.orden }).select("id").single(); if(ins.error) throw ins.error; id = ins.data.id; }
         if(r.anios.length){
-          const up = await sb.from("pa_revisiones").upsert(r.anios.map(a => ({ asignatura:id, anio:a.anio, estado:a.estado, nota:a.estado==="vigente"?null:a.texto, actualizado_correo:S.user?.email })));
+          const up = await sb.from("pa_revisiones").upsert(r.anios.map(a => ({ asignatura:id, anio:a.anio, estado:a.estado, nota:a.estado==="vigente"?null:a.texto })));
           if(up.error) throw up.error;
         }
       }
@@ -776,6 +785,7 @@ async function applySession(session){
     const { data } = await sb.rpc("puede_editar", { plat: PLATAFORMA });
     S.editor = !!data;
   }
+  await loadAutores();
   $("#authBtn").textContent = S.user ? "Salir" : "Ingresar para editar";
   $("#who").innerHTML = S.user ? `<em>${esc(S.user.email)}</em>${S.editor?"Edición habilitada":"Sin permiso de edición"}` : "";
   if(S.user && !S.editor) toast("Tu cuenta no tiene permiso de edición en esta plataforma. Pídelo al Vicedecanato.", true);
